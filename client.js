@@ -19,7 +19,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'archify';
     // This client half's version; test/updates.test.mjs keeps it equal to package.json.
-    const VERSION = '0.4.7';
+    const VERSION = '0.4.8';
     // The version and GitHub link beside the panel's title, from the shared update block once apply(ctx) has run.
     let About = null;
     const RENDER_TOOL = 'archify_render';
@@ -1511,20 +1511,6 @@ window.__ModuleLoader__.load({
       panelRequests.pending = { id, review };
       for (const fn of panelRequests.listeners) fn(panelRequests.pending);
     }
-
-    /**
-     * The panel with the update bar in a row of its own above it. Harness on macOS has no title bar: the window moves
-     * by the rows marked `data-window-drag`, less the buttons, links and fields in them, and the bar is the top row
-     * while it shows. What can lie over such a row carries `data-window-drag-exclude`. Both marks do nothing in a
-     * browser or on Windows.
-     */
-    const underBar = (Bar, Panel) => (props) =>
-      h(
-        'div',
-        { style: { display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minHeight: 0, minWidth: 0 } },
-        h('div', { 'data-window-drag': true, style: { flex: 'none' } }, h(Bar)),
-        h('div', { style: { flex: '1 1 0%', minHeight: 0, minWidth: 0, position: 'relative' } }, h(Panel, props)),
-      );
 
     function ArchifyPanel(props) {
       const t = typeof props.t === 'function' ? props.t : fallbackT;
@@ -3103,6 +3089,9 @@ window.__ModuleLoader__.load({
             role: 'status',
             'aria-live': 'polite',
             'data-kadaliao-update': phase?.step ?? 'offer',
+            // The top row of the view while it shows: Harness on macOS has no title bar and moves the window by such
+            // rows, less the buttons in them. Does nothing in a browser or on Windows.
+            'data-window-drag': true,
             style: {
               display: 'flex',
               alignItems: 'center',
@@ -3465,7 +3454,9 @@ window.__ModuleLoader__.load({
           },
         };
         panelOpener.fn = () => openPanel(ctx);
-        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, underBar(updates.opens(() => null), withT(ArchifyPanel, { sessions, env }))));
+        // Harness on macOS has no title bar: the window moves by the rows marked `data-window-drag` (the update bar and
+        // the panel's own top row), less the buttons, links and fields in them.
+        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, updates.opens(withT(ArchifyPanel, { sessions, env }))));
         if (typeof ctx.inject === 'function') {
           ctx.inject(['commandUi'], (scope) => {
             scope.effect(

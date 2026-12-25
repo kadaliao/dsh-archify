@@ -320,7 +320,7 @@ function panelHarness(routes, services = {}) {
   const Panel = seen.slots.find((x) => x.options.name === 'main').component;
   const dict = seen.locale.dict.zh;
   const t = (key, params) => (dict[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
-  /** The whole view: the update bar's row, and the panel under it. */
+  /** The whole view: the update reminder's frame (shared/updates.js), and the panel in it. */
   const renderAll = () => {
     hooks.rerender();
     return Panel({ t });
@@ -337,10 +337,8 @@ test('the window can be moved by the top of the panel in every state; the card o
     const check = (when) => {
       const tree = renderAll();
       const rows = by(tree, 'data-window-drag');
-      assert.equal(rows.length, 2, `${state}, ${when}`);
-      assert.equal(rows[0], tree.children[0], 'the update bar has the first row');
-      assert.equal(by(rows[0], 'data-kadaliao-update-frame').length, 1);
-      assert.equal(by(rows[1], 'data-dsh-archify-tab').length, 2, 'the header, with its tabs');
+      assert.equal(rows.length, 1, `${state}, ${when}`);
+      assert.equal(by(rows[0], 'data-dsh-archify-tab').length, 2, 'the header, with its tabs');
       return tree;
     };
     check('loading');
