@@ -1488,6 +1488,7 @@ window.__ModuleLoader__.load({
           'data-dsh-archify-quick-help': true,
           role: 'dialog',
           'aria-label': t('helpTitle'),
+          'data-window-drag-exclude': true,
           style: { position: 'absolute', top: 46, right: 16, width: 420, maxWidth: 'calc(100% - 32px)', maxHeight: 'calc(100% - 62px)', overflowY: 'auto', zIndex: 30, background: C.base, border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: '0 14px 40px rgba(0,0,0,.18)', padding: '8px 14px 8px', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' },
         },
         h('div', { style: { display: 'flex', alignItems: 'center', padding: '2px 0 4px' } }, h('span', { style: { fontSize: 13.5, fontWeight: 660, flex: 1 } }, t('helpTitle')), h(ToolButton, { onClick: onClose, title: t('close'), icon: h(CloseIcon, { size: 14 }) })),
@@ -1510,6 +1511,20 @@ window.__ModuleLoader__.load({
       panelRequests.pending = { id, review };
       for (const fn of panelRequests.listeners) fn(panelRequests.pending);
     }
+
+    /**
+     * The panel with the update bar in a row of its own above it. Harness on macOS has no title bar: the window moves
+     * by the rows marked `data-window-drag`, less the buttons, links and fields in them, and the bar is the top row
+     * while it shows. What can lie over such a row carries `data-window-drag-exclude`. Both marks do nothing in a
+     * browser or on Windows.
+     */
+    const underBar = (Bar, Panel) => (props) =>
+      h(
+        'div',
+        { style: { display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minHeight: 0, minWidth: 0 } },
+        h('div', { 'data-window-drag': true, style: { flex: 'none' } }, h(Bar)),
+        h('div', { style: { flex: '1 1 0%', minHeight: 0, minWidth: 0, position: 'relative' } }, h(Panel, props)),
+      );
 
     function ArchifyPanel(props) {
       const t = typeof props.t === 'function' ? props.t : fallbackT;
@@ -1808,7 +1823,7 @@ window.__ModuleLoader__.load({
 
       const header = h(
         'div',
-        { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px 10px', borderBottom: `1px solid ${C.border1}`, flex: 'none', flexWrap: 'wrap' } },
+        { 'data-window-drag': true, style: { display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px 10px', borderBottom: `1px solid ${C.border1}`, flex: 'none', flexWrap: 'wrap' } },
         h(ArchifyGlyph, { size: 18, active: true }),
         h('span', { style: { fontSize: 15.5, fontWeight: 640, color: C.primary } }, t('title')),
         About ? h(About, { style: { marginRight: 6 } }) : null,
@@ -3450,7 +3465,7 @@ window.__ModuleLoader__.load({
           },
         };
         panelOpener.fn = () => openPanel(ctx);
-        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, updates.opens(withT(ArchifyPanel, { sessions, env }))));
+        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, underBar(updates.opens(() => null), withT(ArchifyPanel, { sessions, env }))));
         if (typeof ctx.inject === 'function') {
           ctx.inject(['commandUi'], (scope) => {
             scope.effect(
