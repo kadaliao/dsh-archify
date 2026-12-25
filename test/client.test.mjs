@@ -320,14 +320,40 @@ function panelHarness(routes, services = {}) {
   const Panel = seen.slots.find((x) => x.options.name === 'main').component;
   const dict = seen.locale.dict.zh;
   const t = (key, params) => (dict[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
-  const render = () => {
+  /** The whole view: the update bar's row, and the panel under it. */
+  const renderAll = () => {
     hooks.rerender();
-    // The panel's own root, inside the update reminder's frame (shared/updates.js).
-    const tree = Panel({ t });
-    return tree?.props?.['data-kadaliao-update-frame'] ? tree.children.at(-1).children[0] : tree;
+    return Panel({ t });
   };
-  return { calls, render, seen };
+  const render = () => renderAll().children.at(-1).children[0];
+  return { calls, render, renderAll, seen };
 }
+
+test('the window can be moved by the top of the panel in every state; the card over it stays clickable', async () => {
+  // Harness on macOS drags the window by the rows marked `data-window-drag`, and by nothing else.
+  const items = [{ id: 'a1', type: 'architecture', title: 'Islander', path: '/w/i.html', folder: '/w/.archify/a', version: 'v1', aspect: 0.6, updatedAt: Date.now() }];
+  for (const [state, list] of [['drawings', { items, total: 1, hasMore: false }], ['nothing drawn', { items: [], total: 0, hasMore: false }], ['no answer', undefined]]) {
+    const { renderAll } = panelHarness({ '/__dsh_archify/list': list });
+    const check = (when) => {
+      const tree = renderAll();
+      const rows = by(tree, 'data-window-drag');
+      assert.equal(rows.length, 2, `${state}, ${when}`);
+      assert.equal(rows[0], tree.children[0], 'the update bar has the first row');
+      assert.equal(by(rows[0], 'data-kadaliao-update-frame').length, 1);
+      assert.equal(by(rows[1], 'data-dsh-archify-tab').length, 2, 'the header, with its tabs');
+      return tree;
+    };
+    check('loading');
+    await flush();
+    const tree = check('loaded');
+    for (const tab of ['new', 'gallery']) {
+      by(tree, 'data-dsh-archify-tab', tab)[0].props.onClick(ev);
+      check(tab);
+    }
+    by(tree, 'data-dsh-archify-help-open')[0].props.onClick(ev);
+    assert.equal(by(check('how to use'), 'data-dsh-archify-quick-help')[0].props['data-window-drag-exclude'], true);
+  }
+});
 
 test('New starts a diagram from a folder and a type in one click, and follows its run', async () => {
   let started = 0;
